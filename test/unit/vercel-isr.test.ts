@@ -8,6 +8,33 @@ describe("isrRouteRewrite", () => {
     expect(isrRouteRewrite("/index-isr", "foo=bar")).toBeUndefined();
   });
 
+  it.each([
+    "//evil.example/x",
+    "https://evil.example/x",
+    "/\\evil.example/x",
+    "/index/../admin",
+    "/index/%2e%2e/admin",
+    "/index%09",
+    "/index%00",
+    "/index?next=/admin",
+    "/index#fragment",
+  ])("rejects non-normalized %s", (value) => {
+    expect(isrRouteRewrite(`/index-isr?__isr_route=${value}`, null)).toBeUndefined();
+  });
+
+  it("rejects malformed percent encoding", () => {
+    expect(isrRouteRewrite("/index-isr?__isr_route=/café%", null)).toBeUndefined();
+  });
+
+  it("validates the header carrier too", () => {
+    expect(isrRouteRewrite("/index-isr", "__isr_route=//evil.example/x")).toBeUndefined();
+  });
+
+  it("keeps paths the parser leaves unchanged", () => {
+    expect(isrRouteRewrite("/index-isr?__isr_route=/a/...", null)).toEqual(["/a/...", ""]);
+    expect(isrRouteRewrite("/index-isr?__isr_route=/caf%C3%A9", null)).toEqual(["/caf%C3%A9", ""]);
+  });
+
   describe("header-less branch (query on request URL)", () => {
     it("rewrites to the ISR route and drops the routing param", () => {
       expect(isrRouteRewrite("/index-isr?__isr_route=%2F", null)).toEqual(["/", ""]);

@@ -62,6 +62,7 @@ export async function setupTest(
     outDirSuffix?: string;
   } = {}
 ) {
+  const rootDir = opts.config?.rootDir || fixtureDir;
   const presetTmpDir = getPresetTmpDir(preset + (opts.outDirSuffix || ""));
 
   await fsp.rm(presetTmpDir, { recursive: true }).catch(() => {
@@ -80,7 +81,7 @@ export async function setupTest(
       "netlify-edge",
     ].includes(preset),
     isLambda: ["aws-lambda", "netlify-legacy"].includes(preset),
-    rootDir: fixtureDir,
+    rootDir,
     outDir: resolve(fixtureDir, presetTmpDir, ".output"),
     env: {
       NITRO_HELLO: "world",
@@ -104,7 +105,7 @@ export async function setupTest(
   const config = defu(opts.config, {
     preset: ctx.preset,
     dev: ctx.isDev,
-    rootDir: ctx.rootDir,
+    rootDir,
     runtimeConfig: {
       nitro: {
         envPrefix: "CUSTOM_",
